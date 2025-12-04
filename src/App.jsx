@@ -9,7 +9,7 @@ import { generateTopics } from './services/typhoonAI';
 import useSoundEffects from './hooks/useSoundEffects';
 
 function App() {
-  const [targetPercent, setTargetPercent] = useState(50);
+  const [wheelRotation, setWheelRotation] = useState(0);
   const [dialAngle, setDialAngle] = useState(0);
   const [isCoverOpen, setIsCoverOpen] = useState(false);
   const [topics, setTopics] = useState({ left: "Loading...", right: "Loading..." });
@@ -40,9 +40,9 @@ function App() {
     setIsCoverOpen(false);
     setLastScore(null);
 
-    // Randomize target (between 10% and 90% to avoid edges)
-    const newTarget = Math.random() * 80 + 10;
-    setTargetPercent(newTarget);
+    // Reset rotation to 0 or keep previous? Let's keep previous for continuity or reset to random?
+    // User didn't specify, but usually it stays or resets. Let's reset to 0 for now.
+    setWheelRotation(0);
 
     // Fetch topics
     const newTopics = await generateTopics();
@@ -54,6 +54,12 @@ function App() {
   const handleDialRotate = (angle) => {
     if (phase === 'GUESS') {
       setDialAngle(angle);
+    }
+  };
+
+  const handleScoreRotate = (angle) => {
+    if (phase === 'PSYCHIC' && !isCoverOpen) {
+      setWheelRotation(angle);
     }
   };
 
@@ -82,8 +88,49 @@ function App() {
   };
 
   const calculateScore = () => {
-    const targetAngle = (targetPercent / 100) * 180 - 90;
-    const diff = Math.abs(targetAngle - dialAngle);
+    // Normalize wheelRotation to -180 to 180 (or 0-360)
+    // We need to find the effective target angle relative to the top center (0 degrees)
+    // The wheel rotates. 
+    // If wheelRotation is 0, target is at -90? No, let's check Spectrum.
+    // In Spectrum (original): rotation = (percent/100)*180 - 90.
+    // If percent=50, rotation=0.
+    // So 0 degrees is CENTER.
+
+    // Now wheelRotation IS the rotation in degrees.
+    // So if wheelRotation = 0, target is at center.
+
+    // We have TWO targets, 180 degrees apart.
+    // So effective targets are at `wheelRotation` and `wheelRotation + 180`.
+
+    // We need to find which one is closer to the dialAngle?
+    // Or rather, we need to map the dialAngle to the closest target.
+
+    // Normalize everything to 0-360 for easier math?
+    // DialAngle is -90 to 90.
+
+    // Let's normalize wheelRotation to be within -180 to 180.
+    let normalizedWheel = wheelRotation % 360;
+    if (normalizedWheel > 180) normalizedWheel -= 360;
+    if (normalizedWheel < -180) normalizedWheel += 360;
+
+    // Target 1: normalizedWheel
+    // Target 2: normalizedWheel + 180 (or - 180)
+
+    // We only care about the target that is visible in the top semicircle (-90 to 90).
+    // Actually, the dial can only be -90 to 90.
+    // So we just need to check the distance to the closest target.
+
+    // Distance to Target 1
+    let diff1 = Math.abs(normalizedWheel - dialAngle);
+    // Handle wrap around for diff (e.g. 179 and -179 is diff 2)
+    if (diff1 > 180) diff1 = 360 - diff1;
+
+    // Distance to Target 2 (180 deg offset)
+    let diff2 = Math.abs((normalizedWheel + 180) % 360 - dialAngle);
+    if (diff2 > 180) diff2 = 360 - diff2;
+
+    // Take the minimum distance
+    const diff = Math.min(diff1, diff2);
 
     let points = 0;
     if (diff < 4.5) points = 4;
@@ -134,8 +181,12 @@ function App() {
 
       {/* Game Device */}
       <div className="flex-1 w-full flex items-center justify-center p-4 min-h-0">
-        <DeviceBody>
-          <Spectrum targetPercent={targetPercent} />
+        <DeviceBody
+          onScoreRotate={handleScoreRotate}
+          isPsychicPhase={phase === 'PSYCHIC' && !isCoverOpen}
+          wheelRotation={wheelRotation}
+        >
+          <Spectrum rotation={wheelRotation} />
           <CoverScreen
             isOpen={isCoverOpen}
             onToggle={phase === 'PSYCHIC' ? handlePeek : null}
