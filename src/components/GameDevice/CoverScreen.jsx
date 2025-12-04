@@ -1,7 +1,15 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
+import useSoundEffects from '../../hooks/useSoundEffects';
 
 const CoverScreen = ({ isOpen, onToggle, showPeekHint = false }) => {
+    const { playWhoosh } = useSoundEffects();
+
+    // Play sound when cover state changes
+    useEffect(() => {
+        playWhoosh();
+    }, [isOpen, playWhoosh]);
+
     return (
         <div className="absolute inset-0 w-full h-full z-20 pointer-events-none overflow-hidden">
             {/* The Cover - slides DOWN to reveal */}

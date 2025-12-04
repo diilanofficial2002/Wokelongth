@@ -1,17 +1,21 @@
 import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import useSoundEffects from '../../hooks/useSoundEffects';
 
 const Dial = ({ onRotate, disabled = false }) => {
     const [rotation, setRotation] = useState(0);
     const isDragging = useRef(false);
     const startX = useRef(0);
     const startRotation = useRef(0);
+    const lastTickRotation = useRef(0);
+    const { playTick } = useSoundEffects();
 
     const handlePointerDown = (e) => {
         if (disabled) return;
         isDragging.current = true;
         startX.current = e.clientX;
         startRotation.current = rotation;
+        lastTickRotation.current = rotation;
         e.target.setPointerCapture(e.pointerId);
     };
 
@@ -24,6 +28,12 @@ const Dial = ({ onRotate, disabled = false }) => {
 
         setRotation(newRotation);
         if (onRotate) onRotate(newRotation);
+
+        // Play tick sound every 3 degrees
+        if (Math.abs(newRotation - lastTickRotation.current) > 3) {
+            playTick();
+            lastTickRotation.current = newRotation;
+        }
     };
 
     const handlePointerUp = (e) => {

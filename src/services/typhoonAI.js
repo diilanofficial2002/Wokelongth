@@ -29,7 +29,7 @@ const addToCache = (topic) => {
  * Generate a prompt with cache context to avoid repetition
  */
 const buildPromptWithCache = () => {
-    let basePrompt = "Generate a JSON object with 2 opposing concepts for the game Wavelength in ENGLISH. Examples: 'Hot' vs 'Cold', 'Bad Movie' vs 'Good Movie', 'Useful' vs 'Useless'.";
+    let basePrompt = "Generate a JSON object with 2 opposing concepts for the game Wavelength in ENGLISH basic words. Examples: 'Hot' vs 'Cold', 'Bad Movie' vs 'Good Movie', 'Useful' vs 'Useless'.";
 
     if (topicCache.length > 0) {
         const recentTopics = topicCache.slice(-10).join(', '); // Last 10

@@ -6,6 +6,7 @@ import CoverScreen from './components/GameDevice/CoverScreen';
 import TopicCard from './components/UI/TopicCard';
 import ScoreBoard from './components/UI/ScoreBoard';
 import { generateTopics } from './services/typhoonAI';
+import useSoundEffects from './hooks/useSoundEffects';
 
 function App() {
   const [targetPercent, setTargetPercent] = useState(50);
@@ -17,9 +18,22 @@ function App() {
   const [phase, setPhase] = useState('SETUP'); // SETUP, PSYCHIC, GUESS, REVEAL
   const [lastScore, setLastScore] = useState(null);
 
+  const { playButton, playWin, playFail } = useSoundEffects();
+
   useEffect(() => {
     startNewRound();
   }, []);
+
+  // Play sound on game result
+  useEffect(() => {
+    if (phase === 'REVEAL' && lastScore !== null) {
+      if (lastScore > 0) {
+        playWin();
+      } else {
+        playFail();
+      }
+    }
+  }, [phase, lastScore, playWin, playFail]);
 
   const startNewRound = async () => {
     setPhase('SETUP');
@@ -45,12 +59,14 @@ function App() {
 
   const handlePeek = () => {
     if (phase === 'PSYCHIC') {
+      playButton();
       setIsCoverOpen(true);
     }
   };
 
   const handleClosePeek = () => {
     if (phase === 'PSYCHIC' && isCoverOpen) {
+      playButton();
       setIsCoverOpen(false);
       setPhase('GUESS');
     }
@@ -58,6 +74,7 @@ function App() {
 
   const handleLockIn = () => {
     if (phase === 'GUESS') {
+      playButton();
       setPhase('REVEAL');
       setIsCoverOpen(true);
       calculateScore();
@@ -132,8 +149,8 @@ function App() {
       {phase === 'REVEAL' && lastScore !== null && (
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50">
           <div className={`px-8 py-4 rounded-2xl text-4xl font-black shadow-2xl ${lastScore === 4 ? 'bg-sky-500' :
-              lastScore === 3 ? 'bg-orange-500' :
-                lastScore === 2 ? 'bg-yellow-400' : 'bg-red-500'
+            lastScore === 3 ? 'bg-orange-500' :
+              lastScore === 2 ? 'bg-yellow-400' : 'bg-red-500'
             }`}>
             {lastScore > 0 ? `+${lastScore} คะแนน!` : 'พลาด!'}
           </div>
@@ -171,7 +188,10 @@ function App() {
 
         {phase === 'REVEAL' && (
           <button
-            onClick={startNewRound}
+            onClick={() => {
+              playButton();
+              startNewRound();
+            }}
             className="px-6 py-3 bg-[#5dc1b9] text-white rounded-full font-bold hover:bg-[#4db0a8] transition-colors shadow-lg"
           >
             ▶ รอบถัดไป
